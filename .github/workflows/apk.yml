@@ -1,33 +1,48 @@
 name: APK
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: 9.6.0
-      - name: Compilar
+          gradle-version: '9.6.0'
+
+      - name: Extract project and compile APK
         env:
-          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           PAINEL_STORE_PASS: ${{ secrets.STORE_PASS }}
           PAINEL_KEY_PASS: ${{ secrets.KEY_PASS }}
+        shell: bash
         run: |
+          set -euo pipefail
+          test -f panel-blur.zip
           unzip -q panel-blur.zip
+          test -f panel-blur/app/build.gradle.kts
           cd panel-blur
-          TASK=assembleDebug
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/chave.jks"
-            export PAINEL_KEYSTORE="$RUNNER_TEMP/chave.jks"
-            TASK=assembleRelease
+
+          if [[ -n "${KEYSTORE_BASE64:-}" ]]; then
+            : "${PAINEL_STORE_PASS:?Configure STORE_PASS nas secrets do repositório}"
+            : "${PAINEL_KEY_PASS:?Configure KEY_PASS nas secrets do repositório}"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/panel-blur.jks"
+            export PAINEL_KEYSTORE="$RUNNER_TEMP/panel-blur.jks"
+            gradle --no-daemon assembleRelease
+          else
+            gradle --no-daemon assembleDebug
           fi
-          gradle $TASK
+
       - uses: actions/upload-artifact@v6
         with:
-          name: apk
+          name: panel-blur-apk
           path: panel-blur/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
