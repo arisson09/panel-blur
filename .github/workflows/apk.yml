@@ -18,8 +18,8 @@ jobs:
           PAINEL_STORE_PASS: ${{ secrets.STORE_PASS }}
           PAINEL_KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          unzip -q DesfoqueDoPainel-compose.zip
-          cd DesfoqueDoPainel
+          unzip -q panel-blur.zip
+          cd panel-blur
           TASK=assembleDebug
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/chave.jks"
@@ -30,4 +30,4 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: apk
-          path: DesfoqueDoPainel/app/build/outputs/apk/**/*.apk
+          path: panel-blur/app/build/outputs/apk/**/*.apk
